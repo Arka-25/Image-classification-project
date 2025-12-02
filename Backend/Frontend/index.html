@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Realtime Image Classifier</title>
+  <style>
+    body { font-family: Arial, sans-serif; display:flex; gap:20px; padding:20px; }
+    #video { border:1px solid #ccc; }
+    #overlay { font-size: 20px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div>
+    <video id="video" width="320" height="240" autoplay muted></video>
+  <!-- Canvas should match server IMG_SIZE (224x224) to avoid extra scaling surprises -->
+  <canvas id="canvas" width="224" height="224" style="display:none;"></canvas>
+    <div id="overlay">Connecting...</div>
+    <label>Send interval (ms): <input id="interval" type="number" value="300" /></label>
+  </div>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const overlay = document.getElementById("overlay");
+    const intervalInput = document.getElementById("interval");
+
+    // WebSocket to backend
+    const ws = new WebSocket("ws://localhost:8000/ws");
+    ws.onopen = () => { overlay.innerText = "Connected — waiting for frames..."; };
+    ws.onmessage = (ev) => {
+      try {
+        const obj = JSON.parse(ev.data);
+        if (obj.error) overlay.innerText = "Error: " + obj.error;
+        else overlay.innerText = `${obj.label} — ${ (obj.prob*100).toFixed(1) }%`;
+      } catch (e) { console.error(e); }
+    };
+
+    ws.onclose = () => { overlay.innerText = "Disconnected"; };
+
+    // get webcam
+    navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => { overlay.innerText = "Camera error: " + err.message; });
+
+    function sendFrame() {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      const ctx = canvas.getContext("2d");
+      // draw resized capture to canvas (matches server IMG_SIZE)
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataURL = canvas.toDataURL("image/jpeg", 0.7);
+      ws.send(JSON.stringify({ image: dataURL }));
+    }
+
+    // periodically send frames
+    let timer = setInterval(sendFrame, Number(intervalInput.value));
+    intervalInput.addEventListener("change", () => {
+      clearInterval(timer);
+      timer = setInterval(sendFrame, Number(intervalInput.value));
+    });
+  </script>
+</body>
+</html>

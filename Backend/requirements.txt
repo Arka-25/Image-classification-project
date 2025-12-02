@@ -1,0 +1,7 @@
+# Minimal pinned/compatible dependencies for this project
+# TensorFlow builds are tied to specific Python versions; prefer Python 3.11 for best compatibility.
+tensorflow>=2.11,<2.15
+fastapi>=0.95
+uvicorn>=0.22
+Pillow>=9.0
+numpy>=1.24

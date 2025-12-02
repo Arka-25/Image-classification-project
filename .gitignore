@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+
+# Virtual environment
+.venv/
+env/
+venv/
+
+# IDEs
+.vscode/
+.idea/
+
+# Data and models
+Data/
+models/
+*.h5
+*.ckpt
+
+# OS-specific
+.DS_Store
+Thumbs.db
